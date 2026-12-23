@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Art by Parag Chettri</title>
+<meta name="claude:search" content="Art portfolio of Parag Chettri: Blender renders and digital paintings by collection, set in an animated blue river on black that flows around each picture. Browse collections and open any piece full screen.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Blender renders and digital paintings by Parag Chettri.">
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<canvas id="river" aria-hidden="true"></canvas>
+
+<header>
+  <p class="name" data-rock>Parag Chettri</p>
+  <nav aria-label="Site">
+    <a data-rock href="../about/index.html">Home</a>
+    <a data-rock href="../art/index.html" aria-current=page>Art</a>
+    <a data-rock href="../research/index.html">Research</a>
+    <a data-rock href="../contact/index.html">Contact</a>
+  </nav>
+</header>
+
+<main id="view" tabindex="-1"></main>
+
+<footer>
+  <button id="pause" data-rock type="button">Pause the river</button>
+  <p data-rock>All work © Parag Chettri. Please don't repost or reuse it without asking.</p>
+  <p class="credit" data-rock>The river is my adaptation of <a href="https://github.com/anvaka/fieldplay">fieldplay</a> by Andrei Kashcha. All credit to him for the method: an incredible piece of work, made open source for everyone.</p>
+</footer>
+
+<dialog id="viewer" aria-label="Artwork">
+  <figure tabindex="-1" autofocus>
+    <div id="stage"></div>
+    <figcaption data-rock>
+      <h2 id="big-title"></h2>
+      <p id="big-year"></p>
+      <p id="big-text"></p>
+    </figcaption>
+  </figure>
+  <button id="prev" data-rock type="button">Previous</button>
+  <button id="next" data-rock type="button">Next</button>
+  <button id="close" data-rock type="button">Close</button>
+</dialog>
+
+<script src="data.js"></script>
+<script src="../js/river.js"></script>
+<script src="../js/art.js"></script>
+</body>
+</html>

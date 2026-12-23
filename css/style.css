@@ -1,0 +1,170 @@
+@font-face{font-family:Yatra;src:url(fonts/yatra.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Mukta;src:url(fonts/mukta.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Mukta;src:url(fonts/mukta-600.woff2) format("woff2");font-weight:600;font-display:swap}
+
+:root{color-scheme:dark;--ink:#eef3fc;--soft:#a9bcdf;--ice:#8fd0ff;--edge:clamp(16px,3.5vw,60px)}
+*{box-sizing:border-box;min-width:0}
+html{background:#000}
+body{margin:0;color:var(--ink);font:17px/1.5 Mukta,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.name{font-family:Yatra,Georgia,serif;font-weight:400;line-height:1;margin:0;text-wrap:balance}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--ice);outline-offset:6px;border-radius:4px}
+#view:focus{outline:none}
+
+#river{position:fixed;inset:0;width:100vw;height:100vh;height:100lvh;z-index:-1;pointer-events:none}
+#river.no-river{background:linear-gradient(#000,#04153f 45%,#000)}
+
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 40px;padding:20px var(--edge)}
+.name{font-size:26px;padding:9px 0}
+.desc a,.intro a,.side a,.credit a,#big-text a{color:var(--ice);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+nav{display:flex;flex-wrap:wrap;gap:4px 34px}
+nav>*{padding:9px 0}
+nav a:hover,footer button:hover{color:var(--ice)}
+nav [aria-current]{box-shadow:inset 0 -2px var(--ice)}
+nav span{color:#7f90b3;cursor:default}
+
+/* The gallery: art.js places everything along a winding channel */
+#view{position:relative;min-height:80vh}
+#view>*{position:absolute;margin:0}
+h1{font-size:clamp(52px,10.5vw,168px)}
+h1.long{font-size:clamp(40px,7.4vw,118px)}
+/* Every picture is a solid rectangle with a fine edge; the river stays outside it */
+.piece{background:#000}
+.pic{display:block;position:relative;background:#000}
+.piece img{display:block;width:100%;height:auto}
+.piece .pic::after,#stage .pic::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px #35589c;pointer-events:none}
+.piece .over,#stage .over{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;color:var(--soft);margin:3px 0 0;max-width:62ch;white-space:pre-line}
+.intro{color:var(--ink);white-space:pre-line;margin:0;max-width:68ch;font-size:19px}
+
+/* The art page: two halves with a line between them */
+.half h2,.pending h2{font-size:clamp(34px,4.6vw,74px)}
+.sub{margin:10px 0 0;font-size:20px;color:var(--soft)}
+.half .intro,.pending .intro{margin-top:14px}
+.line{background:var(--ice);height:3px}
+.pending .intro{margin-inline:auto}
+
+/* The slider: a thread of current with a stop for each frame */
+.slide{display:block;position:relative;height:44px;margin-top:8px}
+.piece .slide+.cap{margin-top:2px}
+.slide input{position:absolute;inset:0;width:100%;height:100%;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:grab;touch-action:pan-y}
+.slide input:active{cursor:grabbing}
+.slide input::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,#1b57d8,var(--ice))}
+.slide input::-moz-range-track{height:2px;background:linear-gradient(90deg,#1b57d8,var(--ice))}
+.slide input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-11px;border:0;border-radius:50%;background:var(--ink)}
+.slide input::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:var(--ink)}
+.marks{position:absolute;inset:0 8px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.marks i{width:8px;height:8px;border-radius:50%;background:var(--ice)}
+
+.pending{padding:clamp(34px,6vw,84px) 24px;text-align:center}
+.pending>.status{margin:14px 0 0;font-size:20px;color:var(--soft)}
+
+.cap{display:block;width:fit-content;max-width:100%;margin-top:10px;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.cap i{font-style:normal;color:#8c9dc0}
+.piece>a:hover~.cap,.genre>a:hover h2,.next:hover{color:var(--ice)}
+.genre h2{font-size:clamp(26px,3vw,46px);margin-top:14px}
+.next{width:max-content}.next h2{font-size:clamp(32px,4.4vw,72px)}
+.genre .cap{color:var(--soft);margin-top:6px}
+.side h2{overflow-wrap:break-word;font-size:clamp(28px,3.9vw,62px)}
+.side p{color:var(--soft);margin:10px 0 0;white-space:pre-line}
+
+footer{display:flex;flex-wrap:wrap;gap:12px 40px;justify-content:space-between;align-items:center;padding:60px var(--edge) 34px;font-size:15px;color:var(--soft)}
+footer p{margin:0}
+footer button{min-height:44px}
+.credit{flex-basis:100%;max-width:72ch}
+
+/* One picture, full screen, with the river slowed behind it */
+.viewing body{overflow:hidden}
+.viewing header,.viewing main,.viewing footer{visibility:hidden}
+#viewer{border:0;margin:0;padding:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;background:none;color:inherit;overflow:hidden}
+#viewer::backdrop{background:none}
+#viewer figure{margin:0;height:100%;display:grid;place-content:center;justify-items:center;align-items:center;gap:14px;padding:26px 130px;--tall:calc(100dvh - 130px)}
+#viewer figure:focus{outline:none}
+#stage{display:grid;justify-items:center;gap:12px}
+#stage .pic{position:relative;display:block;width:fit-content;background:#000}
+#stage img{display:block;width:auto;height:auto;max-width:100%;max-height:var(--tall)}
+#stage .slide{width:min(100%,420px)}
+#viewer figcaption{text-align:center;max-width:62ch;line-height:1.45}
+#viewer figcaption h2{font-size:26px}
+#viewer figcaption p{margin:4px 0 0;color:var(--soft);white-space:pre-line}
+#viewer figcaption p:empty{display:none}
+/* With a description: picture on one side, words on the other */
+.wordy figcaption{max-height:calc(100dvh - 120px);overflow-y:auto}
+.form label,#viewer label{display:block;margin-bottom:14px;color:var(--soft);font-size:15px}
+.form input,.form textarea,.form select,#viewer input:not([type=range]),#viewer textarea,#viewer select{display:block;width:100%;margin-top:4px;padding:9px 11px;font:17px/1.45 Mukta,sans-serif;color:var(--ink);background:#071230;border:1px solid #2c4a86;border-radius:5px;resize:vertical}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#viewer .row select{padding-right:4px}
+#viewer label :focus-visible{outline-offset:-2px}
+@media(min-width:900px){
+  #viewer.wordy figure{grid-template-columns:auto minmax(250px,360px);column-gap:52px;--tall:calc(100dvh - 90px)}
+  #viewer.wordy figcaption{text-align:left}
+  #viewer.wordy figcaption h2{font-size:38px;margin-bottom:8px}
+}
+#viewer button{position:absolute;min-width:44px;min-height:44px}
+#viewer button:hover{color:var(--ice)}
+#prev{left:var(--edge);top:50%}#next{right:var(--edge);top:50%}#close{right:var(--edge);top:20px}
+
+@media(max-width:760px){
+  header{padding-block:12px}
+  nav{gap:0 22px}
+  #viewer figure{padding:64px 14px 74px}
+  #viewer figure{--tall:calc(100dvh - 250px)}
+  #viewer.wordy figure{--tall:52dvh;align-content:start;overflow-y:auto}
+  .wordy figcaption{max-height:none}
+  #prev,#next{top:auto;bottom:16px}
+}
+@media(min-width:760px){.named .cap{display:none}}
+@media(max-width:759px){.side{display:none}}
+
+/* Research, About, Contact: twelve columns, blocks sit where their class says */
+.page{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(34px,5vw,76px) 44px;align-items:start;padding:10px var(--edge) 40px;min-height:76vh;align-content:start}
+.page>*{margin:0;grid-column:1/8}
+.page h1{grid-column:1/-1;width:fit-content}
+.page h2{font-size:clamp(28px,3.4vw,50px);margin-bottom:12px}
+.page p{margin:0 0 14px;max-width:68ch}.page p:last-child,.page ul:last-child{margin-bottom:0}
+.page ul{margin:0 0 14px;padding-left:20px}
+.page a{color:var(--ice);text-decoration:underline;text-underline-offset:3px}
+.page img{display:block;width:100%;height:auto;border-radius:3px}
+.page figure{margin:18px 0}.page figcaption,.page .meta{color:var(--soft);font-size:15px;margin-top:8px}
+.page .right{grid-column:6/-1}.page .center{grid-column:3/11}.page .wide{grid-column:1/-1}
+.page{grid-auto-flow:row dense}
+.page .photos{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:36px}
+.page .photos figure{margin:0;flex:var(--ar) 1 calc(var(--ar)*min(420px,70vw))}
+/* A project: words on one side, its figures on the other */
+.page:has(.figs)>section:not(.lead){grid-column:1/7}.page:has(.figs)>section.right{grid-column:7/-1}
+.page .figs{grid-column:7/-1;display:grid;gap:38px}.page .figs.flip{grid-column:1/7}
+.page .figs figure{margin:0}.page .figs img{background:#fff;padding:8px}
+.page .figs a{display:block}
+.lead p{font-size:20px}
+.contact dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:14px 32px;margin:22px 0 6px}
+.contact dt{color:var(--soft)}.contact dd{margin:0;overflow-wrap:anywhere}
+.contact dl{font-size:20px}
+.page .pair{grid-column:1/-1;display:flex;align-items:flex-start;gap:40px}
+.pair section{font-size:20px;flex:none}.pair figure{margin:0;flex:none}
+.page .small-left{grid-column:1/6}.page .small-right{grid-column:8/-1}
+@media(max-width:760px){.page{grid-template-columns:minmax(0,1fr)}.page>*,.page>[class],.page:has(.figs)>section[class],.page:has(.figs)>section:not(.lead),.page .figs.flip{grid-column:1/-1}.contact dl{grid-template-columns:1fr;gap:0}.contact dd{margin-bottom:12px}}
+
+/* Boxes for writing, shown only with --edit */
+.form{margin-top:14px;text-align:left;max-width:640px}
+.form summary{cursor:pointer;color:var(--ice);min-height:32px}
+.form label:first-of-type{margin-top:10px}
+.form button{min-height:44px;padding:0 18px;border:1px solid var(--ice);border-radius:5px}
+.form .status{display:inline-block;margin:0 0 0 14px;color:var(--soft)}
+.editable{cursor:text}.editable:hover{outline:1px dashed #35589c;outline-offset:4px}.editable:focus{outline:2px solid var(--ice);outline-offset:4px}
+.editbar{position:fixed;z-index:5;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:18px;align-items:center;padding:6px 8px 6px 18px;background:#071230;border:1px solid var(--ice);border-radius:8px;max-width:calc(100vw - 24px)}
+.editbar button{min-height:44px;padding:0 16px;border:1px solid var(--ice);border-radius:5px;white-space:nowrap}
+@media(max-width:760px){.page .pair{display:grid;gap:34px}}
+
+/* Home: a smaller title and three big ways in */
+.home h1{font-size:clamp(46px,6.4vw,96px)}
+.page.home{row-gap:clamp(30px,3.4vw,48px)}
+.home .doors{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px}
+.page .door{display:block;color:var(--ink);text-decoration:none;padding:22px 24px 24px;border:2px solid var(--ice);border-radius:12px}
+.door b{display:block;font:400 clamp(38px,4.6vw,70px)/1 Yatra,Georgia,serif}
+.door span{display:block;margin-top:12px;font-size:19px;line-height:1.4;color:var(--soft)}
+.page .door:hover{background:#0b2a72}.door:hover span{color:var(--ink)}
+@media(max-width:760px){.home .doors{grid-template-columns:minmax(0,1fr);gap:26px}}
+.editbar select{min-height:44px;padding:0 10px;font:inherit;color:var(--ink);background:#071230;border:1px solid var(--ice);border-radius:5px;max-width:240px}
+.unfig{color:var(--ice);min-height:36px}
+[hidden]{display:none!important}

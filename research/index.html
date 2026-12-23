@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Research | Parag Chettri</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<canvas id="river" aria-hidden="true"></canvas>
+
+<header>
+  <p class="name" data-rock>Parag Chettri</p>
+  <nav aria-label="Site">
+    <a data-rock href="../about/index.html">Home</a>
+    <a data-rock href="../art/index.html">Art</a>
+    <a data-rock href="../research/index.html" aria-current=page>Research</a>
+    <a data-rock href="../contact/index.html">Contact</a>
+  </nav>
+</header>
+
+<main class="page ">
+<h1>Research</h1>
+
+<section class="lead">
+<p>Most of my research comes down to pulling a faint signal out from under something much brighter, and then checking (for absurdly longer than the first part took) that I didn't fool myself. The two newest projects here aren't public yet, so this is the short version until one is submitted and the other is live.</p>
+</section>
+
+<section>
+<h2>Diffusion models for the oldest light in the universe</h2>
+  
+  
+  <p>If the universe went through a burst of inflation in its first moments, it should have left a faint curl in the polarization of the cosmic microwave background, which is the oldest light we can see. Cosmologists call that curl the B mode. The catch is our own galaxy. Dust and fast electrons in the Milky Way give off polarized light too, and over most of the sky they are brighter than the signal we are after.</p>
+  
+  
+  <p>So I trained two diffusion models, the same family of machine learning behind AI image generators, to separate one from the other. Of course, a network that hands you a single pretty map isn't much use to a cosmologist, because you also need to know how wrong that map could be. Mine draws many possible skies that all fit the data, and the spread between them is the uncertainty. On simulations made to look like the data Simons Observatory's small telescopes will produce, its maps come out about 1.6 times closer to the truth than a standard Wiener filter (which is quite good at this job).</p>
+  
+  
+  <p>It has limits. Dust that sits in several layers still biases the result, and so does getting the noise level wrong, which is true of every method I compared it with. All of this is on simulated skies so far, and I am still checking the numbers before thinking about submitting.</p>
+  
+  
+  <p class="meta">Posterior Sampling of CMB B Modes with Diffusion Models, manuscript in preparation. Advisor: Prof. Donghui Jeong.</p>
+</section>
+<div class="figs">
+<figure data-fig="fig3cmbpaper"><a href="../assets/research/fig3cmbpaper-d129e0.webp"><img src="../assets/research/fig3cmbpaper-d129e0.webp" width="2118" height="722" loading="lazy" alt="How it works: maps in six frequency bands go in, many possible clean skies come out."></a><figcaption>How it works: maps in six frequency bands go in, many possible clean skies come out.</figcaption></figure>
+<figure data-fig="fig5cmbpaper"><a href="../assets/research/fig5cmbpaper-0520d1.webp"><img src="../assets/research/fig5cmbpaper-0520d1.webp" width="2092" height="858" loading="lazy" alt="Two test patches. From left: the noise level, the true B modes, what my models recover, and the error left over by my models and by a Wiener filter."></a><figcaption>Two test patches. From left: the noise level, the true B modes, what my models recover, and the error left over by my models and by a Wiener filter.</figcaption></figure>
+</div>
+
+<section class="right">
+<h2>Galaxies that point at us</h2>
+  
+  
+  <p>Galaxies don't sit still, and their motion smears the maps we make of them. We turn a galaxy's redshift into a distance, so any extra speed toward or away from us puts it in the wrong place. Inside massive clusters this stretches whole groups of galaxies into long streaks aimed straight at Earth, and they are called the Fingers of God, which is both kind of funny and cool. On larger scales the same distortion tells you how fast cosmic structure is growing. That makes it a direct test of Einstein's gravity.</p>
+  
+  
+  <p>My honors thesis asked whether wavelets, which split the map up by size and direction, could handle those streaks better than the usual correction. I rebuilt the standard analysis of the SDSS BOSS survey, with 2,048 mock catalogs to get the error bars, and put the wavelets on top. The first version failed. It fit the real data terribly, and it took a lot of digging to find out why: two of my wavelet scales were smaller than a single cell of the grid, and I had calibrated the whole thing with a simple blur that says nothing about how satellite galaxies actually move.</p>
+  
+  
+  <p>Recalibrating on a full N-body simulation fixed that. Even so, the wavelets leaned too hard on the assumed galaxy model, so I left them out of the final number. What they did do was show me that the old correction was wrong. The measurement I ended up with is <i>fσ</i><sub>8</sub>(z = 0.55) = 0.428 ± 0.022 (stat) ± 0.006 (sys). This result agrees with other BOSS results and sits 1.9σ below the Planck prediction.</p>
+  
+  
+  <p class="meta">A Wavelet-Based Pipeline for Mapping Small-Scale Velocity Structure in Galaxy Redshift Surveys. Schreyer Honors Thesis, Fall 2026, not public yet. Supervisor: Prof. Donghui Jeong.</p>
+</section>
+<div class="figs flip">
+<figure data-fig="fig5honorsthesis"><a href="../assets/research/fig5honorsthesis-294a92.webp"><img src="../assets/research/fig5honorsthesis-294a92.webp" width="724" height="329" loading="lazy" alt="The wavelet filters: one picks out structure along our line of sight, the other in the transverse direction."></a><figcaption>The wavelet filters: one picks out structure along our line of sight, the other in the transverse direction.</figcaption></figure>
+<figure data-fig="fig11honorsthesis"><a href="../assets/research/fig11honorsthesis-7717f1.webp"><img src="../assets/research/fig11honorsthesis-7717f1.webp" width="716" height="339" loading="lazy" alt="Why the first version failed. On the left, with the simple blur, the two methods disagree. On the right, with real satellite motions, they agree."></a><figcaption>Why the first version failed. On the left, with the simple blur, the two methods disagree. On the right, with real satellite motions, they agree.</figcaption></figure>
+<figure data-fig="fig17honorsthesis"><a href="../assets/research/fig17honorsthesis-8e33bd.webp"><img src="../assets/research/fig17honorsthesis-8e33bd.webp" width="1013" height="370" loading="lazy" alt="My measurement next to published BOSS results and the Planck prediction."></a><figcaption>My measurement next to published BOSS results and the Planck prediction.</figcaption></figure>
+</div>
+
+<section>
+<h2>Stacking 35,673 galaxies and finding nothing</h2>
+  
+  <p>I wanted to know what the average Lyman-alpha emitter looks like in the infrared. These are distant galaxies that the HETDEX survey finds by a single bright line of hydrogen, and NASA's SPHEREx covers the wavelengths where their oxygen and hydrogen-alpha lines should land. So I lined up tens of thousands of them by redshift, averaged their light, and waited for the lines to rise out of the noise.</p>
+  
+  <p>Unfortunately, they didn't.   :'(   At first the standard bootstrap test flagged all three lines as significant. Then I shuffled the redshifts, which should destroy any real signal, and the [O II] line got stronger! With that many galaxies the average becomes so stable that any leftover flaw looks real.</p>
+  
+  <p>A null result is not the headline anyone hopes for, but I believe it is the right one. About 85% of the raw signal at these positions is zodiacal light (sunlight scattered off dust in our own solar system), and what remains after you subtract it matters more than how many galaxies you add. Hydrogen-alpha does show a hint, but it is still below the detection threshold. It is the first thing I'll check in the next data release.</p>
+  
+  <p class="meta">With Prof. Donghui Jeong, 2026. <a href="https://github.com/ParagChettri12/spherex-hetdex-lae-stack">Code and results on GitHub</a></p>
+</section>
+<div class="figs">
+<figure data-fig="fig1spherex"><a href="../assets/research/fig1spherex-fd8ed2.webp"><img src="../assets/research/fig1spherex-fd8ed2.webp" width="2079" height="1335" loading="lazy" alt="The stacked spectrum before (red) and after (blue) removing zodiacal light. Dashed lines mark where the emission lines should be."></a><figcaption>The stacked spectrum before (red) and after (blue) removing zodiacal light. Dashed lines mark where the emission lines should be.</figcaption></figure>
+<figure data-fig="fig2spherex"><a href="../assets/research/fig2spherex-167bd7.webp"><img src="../assets/research/fig2spherex-167bd7.webp" width="1850" height="1105" loading="lazy" alt="The tests that ruled the lines out. Bottom row: the real stack (colored line) against 20 stacks with shuffled redshifts."></a><figcaption>The tests that ruled the lines out. Bottom row: the real stack (colored line) against 20 stacks with shuffled redshifts.</figcaption></figure>
+</div>
+
+<section class="right">
+<h2>How fast does the Milky Way spin and why?</h2>
+  
+  <p>This one began in the spring of 2025 for a course at Penn State, and I worked on it with Santiago Berumen. We took about 36,000 stars from the Gaia satellite, moved our point of view from the Sun to the center of the galaxy, and measured how fast the stars go around at each distance.</p>
+  
+  <p>If all of the galaxy's mass sat at its center, the stars farther out would slow down the way the outer planets do. They don't. Of the four models we tried, the only one that fits well has a halo of dark matter around the disk. We then tested it on 5,971 different stars that the fit had never seen, and it won there too. At the Sun's distance it gives an orbital speed of 231 km/s.<br><br>This approach also allows for us to actually show the distribution of dark matter around our galaxy (matter that has no luminosity or interaction by any other force but gravity).</p>
+  
+  <p class="meta">With Santiago Berumen. <a href="https://github.com/ParagChettri12/Gaia-Galactic-Rotation">Notebook on GitHub</a>: it pulls the data from the Gaia archive and rebuilds every number.</p>
+</section>
+<div class="figs flip">
+<figure data-fig="fig1gaia"><a href="../assets/research/fig1gaia-528472.webp"><img src="../assets/research/fig1gaia-528472.webp" width="866" height="515" loading="lazy" alt="Orbital speed against distance from the galactic center. Red points are our measurements, black is the full model, and grey is the dark matter halo."></a><figcaption>Orbital speed against distance from the galactic center. Red points are our measurements, black is the full model, and grey is the dark matter halo.</figcaption></figure>
+</div>
+
+<section>
+<h2>The Kanchenjunga Landscape</h2>
+  
+  <p>I was born in the hills near this very mountain, so this project is close to home. The incredible Kanchenjunga is the third highest peak in the world.</p>
+  <p>I built an interactive story map about the region around it from ten scholarly papers: how the Himalayas formed, how the glaciers are shrinking, what glacial lake floods have already done downstream, and how the communities there are trying to protect the place while making a living from it. Over two years after this story map was published, Nepal was hit by another great flood, caused by the dethawing of the permafrost on an entire mountainside, killing thousands of people.</p>
+  
+  <p>This story map reports that two of the glaciers I read about were down to 17% and 33% of their original size at the times of the papers I read were published which is roughly 10 to 15 years ago from today. Farmers in the region then were already noticing these changes in climate in their own fields. In one survey, as many as 84.4% of them said the weather had turned warmer and drier, which is more drastic than any other region in the world.<br><br>This alone is undeniable proof of tragedy that has arisen from climate change in the most financially vulnerable regions in the world.</p>
+  
+  <p class="meta">Advisor: Prof. Michael J. Swogger, spring 2024. <a href="https://arcg.is/18f14i0">Open the story map</a></p>
+</section>
+<div class="figs">
+<figure data-fig="fig1kanchenjunga"><a href="../assets/research/fig1kanchenjunga-d15098.webp"><img src="../assets/research/fig1kanchenjunga-d15098.webp" width="1840" height="1228" loading="lazy" alt="A screenshot of the story map&#x27;s title card."></a><figcaption>A screenshot of the story map&#x27;s title card.</figcaption></figure>
+</div>
+
+</main>
+
+<footer>
+  <button id="pause" data-rock type="button">Pause the river</button>
+  <p data-rock>© Parag Chettri</p>
+  <p class="credit" data-rock>The river is my adaptation of <a href="https://github.com/anvaka/fieldplay">fieldplay</a> by Andrei Kashcha. All credit to him for the method: an incredible piece of work, made open source for everyone.</p>
+</footer>
+
+<script src="../js/river.js"></script>
+<script src="../js/page.js"></script>
+</body>
+</html>
