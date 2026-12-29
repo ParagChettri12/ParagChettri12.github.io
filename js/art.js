@@ -1,5 +1,6 @@
 /* art.js: packs the pictures and handles moving between views.
- * Views: "#" the collections, "#cosmos" one collection, "#p-<id>" one picture. */
+ * Views: "#" the three kinds of work, "#blender" the albums of one kind,
+ * "#cosmos" one album, "#p-<id>" one picture. */
 (function () {
 "use strict";
 const { art, branches, genres, works, img, src, edit } = window.ART;
@@ -127,6 +128,22 @@ function pack(list, x0, L, y) {
   }
   return y;
 }
+// The album pictures under each heading on the art page: full rows, edge to edge
+function strip(list, rows, L, y) {
+  const g = rows > 1 ? 14 : gap, total = list.reduce((s, it) => s + it.ar, 0);
+  let cut = list.length;
+  if (rows > 1 && list.length > 2) {
+    let sum = 0, least = Infinity;
+    list.slice(0, -1).forEach((it, i) => { sum += it.ar; const c = Math.abs(sum - total / 2); if (c < least) { least = c; cut = i + 1; } });
+  }
+  for (const row of [list.slice(0, cut), list.slice(cut)]) if (row.length) {
+    const h = Math.min((L - g * (row.length - 1)) / row.reduce((s, it) => s + it.ar, 0), innerHeight * .7);
+    let x = edge, end = y;
+    for (const it of row) { end = Math.max(end, put(it.el, x, y, it.ar * h)); x += it.ar * h + g; }
+    y = end + g;
+  }
+  return y;
+}
 function layPhone(list, y) {
   for (const it of list) {
     const L = W - 2 * edge, w = Math.min(L * (it.size === "small" ? .7 : 1), innerHeight * 1.05 * it.ar);
@@ -150,6 +167,7 @@ function layout() {
   if (!here) return;
   W = view.clientWidth; edge = Math.max(16, Math.min(60, W * .035)); gap = Math.max(26, W * GAP);
   const phone = W < 760, L = W - 2 * edge; let y = 10;
+  if (here.back) y = put(here.back, edge, y) + 14;
   if (here.banner) {      // the picture beside the title takes all the room to its right
     const b = here.banner, x = phone ? edge : edge + here.head.offsetWidth + gap * 1.4, top = y;
     if (phone) y = put(here.head, edge, y) + gap * .7;
@@ -158,41 +176,10 @@ function layout() {
     y = Math.max(end, phone ? 0 : put(here.head, edge, top + Math.max(0, (tall - here.head.offsetHeight) / 2))) + gap * .7;
   } else y = put(here.head, edge, y) + gap * .7;
   if (here.intro) y = put(here.intro, edge, y, Math.min(L, 760)) + gap;
-  if (here.kind === "index") {
-    const half = L / 2 - gap * .9, top = y; let low = y;
-    // Two halves of equal height: try each a little bigger and smaller, keep the closest match
-    let zooms = [1, 1];
-    if (!phone && here.halves.length > 1) {
-      const tries = [1, 1.12, .9, 1.25, .8, 1.4, .7, 1.6, .6], H = here.halves.slice(0, 2).map(b => {
-        const y0 = put(b.head, edge, 0, half);
-        return tries.map(z => { zoom = z; const h = y0 + pack(b.items, edge, half, 0); zoom = 1; return h; });
-      });
-      let least = Infinity;
-      tries.forEach((p, i) => tries.forEach((q, j) => {
-        const c = Math.abs(H[0][i] - H[1][j]) / Math.max(H[0][i], H[1][j]) + .1 * (Math.abs(Math.log(p)) + Math.abs(Math.log(q)));
-        if (c < least) { least = c; zooms = [p, q]; }
-      }));
-    }
-    here.halves.slice(0, 2).forEach((b, i) => {
-      zoom = zooms[i];
-      const x = phone || !i ? edge : W - edge - half, w = phone ? L : half;
-      let at = put(b.head, x, phone ? low : top, w) + gap * .8;
-      at = phone ? layPhone(b.items, at) : pack(b.items, x, w, at);
-      if (phone && !i) at = put(here.line, edge, at, L) + gap;
-      low = phone ? at : Math.max(low, at);
-    });
-    here.line.style.height = "";
-    if (!phone) { put(here.line, W / 2 - 1.5, top, 3); here.line.style.height = low - top - gap + "px"; }
-    zoom = 1; y = low;
-    for (const b of here.halves.slice(2)) {      // a third kind of work: full width, below the two halves
-      y = put(b.head, edge, y + gap * .4, L) + gap * .8;
-      const few = b.more && phone ? b.items.slice(0, 4) : b.items;
-      b.items.forEach((it, i) => { it.el.hidden = i >= few.length; });
-      zoom = b.more ? .7 : 1; y = phone ? layPhone(few, y) : pack(few, edge, L, y); zoom = 1;
-      if (b.more) y = put(b.more, Math.max(edge, (W - b.more.offsetWidth) / 2), y) + gap;
-    }
-    for (const p of here.pending) y = put(p, edge, y + gap * .4, L) + gap;
-  } else if (here.genre.layout === "descent" && !phone) y = layDescent(items, y);
+  if (here.doors) for (const d of here.doors) {      // the art page: one door for each kind of work
+    y = put(d.head, edge, y + gap * .5, d.items.length ? 0 : L) + gap * .7;
+    y = strip(d.items, phone ? 2 : 1, L, y);
+  } else if (here.at.layout === "descent" && !phone) y = layDescent(items, y);
   else { zoom = items.length > 40 ? .7 : 1; y = phone ? layPhone(items, y) : pack(items, edge, L, y); zoom = 1; }   // a big collection sits a little closer
   if (here.next) y = put(here.next, Math.max(edge, (W - here.next.offsetWidth) / 2), y + gap * .5) + 10;
   view.style.height = y + "px";
@@ -201,57 +188,64 @@ function layout() {
 
 /* ---- views ---- */
 const intro = text => linked(el("p", "intro"), text);
-function open(genre) {
+const albums = b => genres.filter(g => g.branch === b.id), countOf = g => entries.filter(e => e.genre === g.id).length;
+const many = (n, one) => n + " " + one + (n === 1 ? "" : "s");
+function branchForm(b) { return form(b.id, b, "Write about " + b.label.toLowerCase(), [["label", "Name"], ["subtitle", "Subtitle"], ["intro", "Introduction", "long"]]); }
+function introBox(text, f) {
+  if (!text && !edit) return;
+  here.intro = rock(el("div")); if (text) here.intro.append(intro(text));
+  if (edit) here.intro.append(f()); view.append(here.intro);
+}
+function title(text) { const h = rock(el("h1", text.length > 11 ? "long" : "", text)); view.append(h); return h; }
+function link(cls, id, small, big) {
+  const a = rock(el("a", cls)); a.href = "#" + id;
+  if (small) a.append(el("span", "cap", small)); if (big) a.append(el("h2", "", big));
+  view.append(a); return a;
+}
+function open(at) {
   view.replaceChildren(); items = [];
-  if (!genre) {
-    const h = rock(el("h1", "", "Art")); view.append(h);
-    here = { kind: "index", head: h, line: rock(el("div", "line")), halves: [], pending: [] };
+  const site = document.title.replace(/^.*(Art by)/, "$1");
+  if (!at) {
+    here = { at, head: title("Art"), doors: [] };
     const lead = byId[art.banner] && entryOf[art.banner];
     if (lead) here.banner = piece(lead, true);
-    if (art.intro || edit) {
-      here.intro = rock(el("div")); if (art.intro) here.intro.append(intro(art.intro));
-      if (edit) here.intro.append(form("art", art, "Write the introduction to your art", [["intro", "Introduction", "long"],
-        ["banner", "Picture beside the title", [["none", "none"], ...works.map(w => [w.id, name(w)])]]]));
-      view.append(here.intro);
-    }
+    introBox(art.intro, () => form("art", art, "Write the introduction to your art", [["intro", "Introduction", "long"],
+      ["banner", "Picture beside the title", [["none", "none"], ...works.map(w => [w.id, name(w)])]]]));
     for (const b of branches) {
-      const head = rock(el(b.pending ? "section" : "div", b.pending ? "pending" : "half"));
-      head.append(el("h2", "", b.label));
-      if (b.subtitle) head.append(el("p", "sub", b.subtitle));
-      if (b.intro) head.append(intro(b.intro));
-      if (b.pending) head.append(el("p", "status", b.pending));
-      if (edit) head.append(form(b.id, b, "Write about " + b.label.toLowerCase(), [["label", "Name"], ["subtitle", "Subtitle"], ["intro", "Introduction", "long"]]));
-      view.append(head);
-      if (b.pending) { here.pending.push(head); continue; }
-      const own = genres.filter(g => g.branch === b.id), all = entries.filter(e => own[0] && e.genre === own[0].id);
-      if (here.halves.length > 1 && own.length === 1) {   // one collection, full width: show the pieces themselves
-        const more = rock(el("a", "next")); more.href = "#" + own[0].id;
-        more.append(el("h2", "", "See all " + all.length + " pieces"));
-        here.halves.push({ head, more, items: all.filter(e => e !== lead).slice(0, 8).map(e => piece(e, false)) }); view.append(more); continue;
-      }
-      const list = own.map(g => {
-        const w = byId[g.cover], box = rock(el("div", "piece genre")), n = entries.filter(x => x.genre === g.id).length;
-        const a = el("a"), pic = el("span", "pic"); a.href = "#" + g.id;
-        pic.append(image(w, true)); a.append(pic, el("h2", "", g.label)); box.append(a, el("span", "cap", n + (n === 1 ? " piece" : " pieces")));
-        if (g.intro) box.append(linked(el("p", "desc"), g.intro));
-        if (edit) box.append(genreForm(g));
-        view.append(box); return { el: box, ar: w.w / w.h, size: g.size, side: g.side };
-      });
-      here.halves.push({ head, items: list });
+      const own = albums(b); if (!own.length && !b.pending) continue;
+      const head = own.length ? link("door", b.id, "", b.label) : rock(el("section", "pending"));
+      if (!own.length) { head.append(el("h2", "", b.label), el("p", "status", b.pending)); view.append(head); }
+      if (b.subtitle) head.append(el("span", "sub", b.subtitle));
+      if (own.length) head.append(el("span", "cap", many(own.length, "album") + ", " + many(own.reduce((n, g) => n + countOf(g), 0), "piece")));
+      here.doors.push({ head, items: own.map(g => {
+        const w = byId[g.cover], a = rock(el("a", "piece")), pic = el("span", "pic");
+        a.href = "#" + b.id; a.tabIndex = -1; a.setAttribute("aria-hidden", "true");   // the heading above is the same link
+        pic.append(image(w, false)); a.append(pic); view.append(a); return { el: a, ar: w.w / w.h };
+      }) });
     }
-    view.append(here.line);
-    document.title = document.title.replace(/^.*(Art by)/, "$1");
+    document.title = site;
+  } else if (branches.includes(at)) {
+    here = { at, back: link("back", "", "Back to Art"), head: title(at.label) };
+    if (at.subtitle) here.head.append(el("span", "sub", at.subtitle));
+    introBox(at.intro, () => branchForm(at));
+    items = albums(at).map(g => {
+      const w = byId[g.cover], box = rock(el("div", "piece genre"));
+      const a = el("a"), pic = el("span", "pic"); a.href = "#" + g.id;
+      pic.append(image(w, true)); a.append(pic, el("h2", "", g.label)); box.append(a, el("span", "cap", many(countOf(g), "piece")));
+      if (g.intro) box.append(linked(el("p", "desc"), g.intro));
+      if (edit) box.append(genreForm(g));
+      view.append(box); return { el: box, ar: w.w / w.h, size: g.size, side: g.side };
+    });
+    const open = branches.filter(b => albums(b).length), nx = open[(open.indexOf(at) + 1) % open.length];
+    if (nx !== at) here.next = link("next", nx.id, "Next", nx.label);
+    document.title = at.label + " | " + site;
   } else {
-    const h = rock(el("h1", genre.label.length > 11 ? "long" : "", genre.label)); view.append(h);
-    here = { kind: "genre", genre, head: h };
-    if (genre.intro || edit) {
-      here.intro = rock(el("div")); if (genre.intro) here.intro.append(intro(genre.intro));
-      if (edit) here.intro.append(genreForm(genre));
-      view.append(here.intro);
-    }
-    entries.filter(e => e.genre === genre.id).forEach((e, i) => {
+    const home = branches.find(b => b.id === at.branch), own = albums(home), after = own[own.indexOf(at) + 1];
+    here = { at, back: link("back", home.id, "Back to " + home.label), head: title(at.label) };
+    introBox(at.intro, () => genreForm(at));
+    entries.filter(e => e.genre === at.id).forEach((e, i) => {
       const it = piece(e, i < 4), w = e.frames[0];
-      if (genre.layout === "descent") {
+      if (at.layout === "descent") {
         const d = e.frames.map(f => f.description).find(Boolean);
         it.words = rock(el("div", "side")); it.words.append(el("h2", "", name(w)));
         if (words(w, "year")) it.words.append(el("p", "", words(w, "year")));
@@ -260,14 +254,17 @@ function open(genre) {
       }
       items.push(it);
     });
-    const nx = genres[(genres.indexOf(genre) + 1) % genres.length], a = rock(el("a", "next"));
-    a.href = "#" + nx.id; a.append(el("span", "cap", "Next, " + branches.find(b => b.id === nx.branch).label.toLowerCase()), el("h2", "", nx.label));
-    view.append(a); here.next = a;
-    document.title = genre.label + " | " + document.title.replace(/^.*(Art by)/, "$1");
+    if (after) here.next = link("next", after.id, "Next in " + home.label, after.label);
+    else {
+      const open = branches.filter(b => albums(b).length), nx = open[(open.indexOf(home) + 1) % open.length];
+      here.next = link("next", nx.id, "Next", nx.label);
+    }
+    document.title = at.label + " | " + site;
   }
-  River.set(genre ? genre.flow : DEFAULT);
+  River.set(flowOf(at));
   layout();
 }
+const flowOf = at => at && at.flow || DEFAULT;
 
 function showPiece(w) {
   if (!viewer.open) { lastFocus = document.activeElement; viewer.showModal(); document.documentElement.classList.add("viewing"); }
@@ -310,13 +307,13 @@ function form(id, target, title, fields) {
     target[k] = v; if (await send("/section", { id, [k]: v }, note)) d.dataset.changed = k === "order" ? "order" : d.dataset.changed || "yes";
   }));
   const b = el("button", "", "Show changes"); b.type = "button";
-  b.onclick = () => Promise.resolve(saving).finally(() => { spotted = scrollY; if (d.dataset.changed === "order") location.reload(); else { open(here.genre || null); scrollTo(0, spotted); } });
+  b.onclick = () => Promise.resolve(saving).finally(() => { spotted = scrollY; if (d.dataset.changed === "order") location.reload(); else { open(here.at); scrollTo(0, spotted); } });
   d.append(b, note); d.addEventListener("toggle", layout); return d;
 }
 let spotted = 0;
 function genreForm(g) {
   return form(g.id, g, "Edit " + g.label, [["label", "Name"], ["intro", "Introduction", "long"],
-    ["cover", "Cover picture", works.filter(w => w.genre === g.id).map(w => [w.id, name(w)])], ["size", "Size on the art page", SIZES], ["side", "Side", SIDES], ["order", "Order"]]);
+    ["cover", "Cover picture", works.filter(w => w.genre === g.id).map(w => [w.id, name(w)])], ["size", "Size among the albums", SIZES], ["side", "Side", SIDES], ["order", "Order"]]);
 }
 function editor(w) {
   const cap = viewer.querySelector("figcaption"), note = el("p", "status", w.file); note.setAttribute("role", "status");
@@ -327,10 +324,10 @@ function editor(w) {
 function hidePiece() {
   if (document.activeElement && viewer.contains(document.activeElement)) document.activeElement.blur();
   if (moved) { moved = false; Promise.resolve(saving).finally(() => location.reload()); return; }   // new order comes from the file
-  if (changed) { changed = false; const y = scrollY; open(here.genre || null); scrollTo(0, y); }
+  if (changed) { changed = false; const y = scrollY; open(here.at); scrollTo(0, y); }
   inView = null; document.documentElement.classList.remove("viewing");
   if (viewer.open) viewer.close();
-  River.scope(null); River.set({ calm: 0, ...(here.genre ? here.genre.flow : DEFAULT) });
+  River.scope(null); River.set({ calm: 0, ...flowOf(here.at) });
   if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true });
 }
 function turn(d) {
@@ -344,10 +341,10 @@ function route() {
   const returning = back; back = false;
   const h = location.hash.slice(1), w = h.startsWith("p-") && byId[h.slice(2)];
   if (w) { if (!here) open(genres.find(g => g.id === w.genre)); showPiece(w); return; }
-  const g = genres.find(g => g.id === h) || null;
+  const g = branches.find(b => b.id === h && albums(b).length) || genres.find(g => g.id === h) || null;
   if (inView) hidePiece();
-  if (here && (here.genre || null) === g) return;
-  if (here) spots[here.genre ? here.genre.id : ""] = scrollY;
+  if (here && here.at === g) return;
+  if (here) spots[here.at ? here.at.id : ""] = scrollY;
   const first = !here;
   open(g);
   scrollTo(0, returning ? spots[h] || 0 : 0);
@@ -360,7 +357,7 @@ let clicked = false;
 document.addEventListener("click", e => { const a = e.target.closest("a[href^='#']"); if (a) { clicked = true; if (a.getAttribute("href") === "#") { e.preventDefault(); clicked = false; if (location.hash) history.pushState(null, "", location.pathname + location.search); route(); } } });
 addEventListener("hashchange", route);
 
-function shut() { location.hash = here.genre ? here.genre.id : ""; }
+function shut() { location.hash = here.at ? here.at.id : ""; }
 $("close").onclick = shut; $("prev").onclick = () => turn(-1); $("next").onclick = () => turn(1);
 viewer.addEventListener("cancel", e => { e.preventDefault(); shut(); });
 viewer.addEventListener("click", e => { if (e.target === viewer || e.target.tagName === "FIGURE") shut(); });

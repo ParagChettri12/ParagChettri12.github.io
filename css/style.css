@@ -38,12 +38,13 @@ h1.long{font-size:clamp(40px,7.4vw,118px)}
 .desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;color:var(--soft);margin:3px 0 0;max-width:62ch;white-space:pre-line}
 .intro{color:var(--ink);white-space:pre-line;margin:0;max-width:68ch;font-size:19px}
 
-/* The art page: two halves with a line between them */
-.half h2,.pending h2{font-size:clamp(34px,4.6vw,74px)}
-.sub{margin:10px 0 0;font-size:20px;color:var(--soft)}
-.half .intro,.pending .intro{margin-top:14px}
-.line{background:var(--ice);height:3px}
-.pending .intro{margin-inline:auto}
+/* The art page: a door to each kind of work, then its albums */
+.door h2,.pending h2{font-size:clamp(40px,6vw,96px)}
+.sub{display:block;margin:10px 0 0;font:20px/1.4 Mukta,sans-serif;color:var(--soft)}
+h1 .sub{margin-top:16px}
+.door .cap{color:var(--soft)}
+.door:hover h2,.back:hover{color:var(--ice)}
+.back .cap{margin:0;padding:8px 0;font-size:17px;text-decoration:underline;text-underline-offset:4px}
 
 /* The slider: a thread of current with a stop for each frame */
 .slide{display:block;position:relative;height:44px;margin-top:8px}
