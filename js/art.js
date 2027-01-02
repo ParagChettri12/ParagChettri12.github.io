@@ -3,13 +3,13 @@
  * "#cosmos" one album, "#p-<id>" one picture. */
 (function () {
 "use strict";
-const { art, branches, genres, works, img, src, edit } = window.ART;
+const { art, branches, genres, works, img, vid, src, edit } = window.ART;
 const $ = id => document.getElementById(id), view = $("view"), viewer = $("viewer");
 const byId = Object.fromEntries(works.map(w => [w.id, w]));
 // An entry is one picture, or a series of them sharing one slider
 const entries = [], entryOf = {};
 for (const w of works) {
-  const key = w.series && w.genre + "/" + w.series;
+  const key = w.series && w.genre + "/" + w.series.toLowerCase();
   let e = key && entries.find(e => e.key === key);
   if (!e) entries.push(e = { key, genre: w.genre, frames: [] });
   e.frames.push(w); entryOf[w.id] = e;
@@ -34,11 +34,12 @@ function linked(e, text) {
   e.append(text.slice(at)); return e;
 }
 
+const file = (w, s) => `${img}${w.id}-${s}.webp${w.still ? "?" + w.still : ""}`;
 function image(w, eager, over) {
   const im = el("img", over ? "over" : ""); im.width = w.w; im.height = w.h; im.decoding = "async"; im.draggable = false;
   im.loading = eager ? "eager" : "lazy"; im.alt = name(w);
   if (src) im.src = src[w.id];
-  else { im.sizes = "50vw"; im.srcset = w.sizes.map(([s, px]) => `${img}${w.id}-${s}.webp ${px}w`).join(", "); im.src = `${img}${w.id}-${w.sizes[0][0]}.webp`; }
+  else { im.sizes = "50vw"; im.srcset = w.sizes.map(([s, px]) => `${file(w, s)} ${px}w`).join(", "); im.src = file(w, w.sizes[0][0]); }
   return im;
 }
 function sayCaption(c, w) {
@@ -48,10 +49,37 @@ function sayCaption(c, w) {
   if (d) c.append(linked(el("span", "desc"), d));
 }
 
+/* ---- animations: a silent loop in the album while it is on screen, the whole thing when opened ---- */
+const clock = s => Math.floor(Math.round(s) / 60) + ":" + String(Math.round(s) % 60).padStart(2, "0");
+const seen = new Set();
+const eye = new IntersectionObserver(list => { for (const o of list) o.isIntersecting ? seen.add(o.target) : seen.delete(o.target); loops(); }, { threshold: .35 });
+function loops() {
+  for (const v of view.querySelectorAll("video")) {
+    if (seen.has(v) && !inView && !River.still && !River.paused) { if (!v.src) v.src = vid + v.dataset.id + "-loop.mp4" + v.dataset.still; v.play().catch(() => {}); }
+    else v.pause();
+  }
+}
+function film(w, attrs) {
+  const v = el("video"); v.playsInline = true; v.width = w.w; v.height = w.h; v.disablePictureInPicture = true;
+  v.setAttribute("controlslist", "nodownload"); return Object.assign(v, attrs);
+}
+function preview(w) {
+  const v = film(w, { muted: true, loop: true, preload: "none", className: "over" });
+  v.dataset.id = w.id; v.dataset.still = w.still ? "?" + w.still : ""; v.tabIndex = -1; v.setAttribute("aria-hidden", "true");
+  v.addEventListener("playing", () => v.classList.add("on")); eye.observe(v); return v;
+}
+function player(w) {
+  const pic = el("span", "pic"), v = film(w, { controls: true, loop: !w.sound, poster: src ? src[w.id] : file(w, w.sizes[w.sizes.length - 1][0]) });
+  v.setAttribute("aria-label", name(w)); v.src = vid + w.id + ".mp4"; v.style.setProperty("--ar", w.w / w.h);
+  pic.append(v); v.play().catch(() => {});   // if the browser wants a tap first, the controls are there
+  return { pic };
+}
+
 /* ---- a series: frames stacked in one place, blended by a slider ---- */
 function stack(e, eager, start, changed) {
   const pic = el("span", "pic"), ims = e.frames.map((w, i) => image(w, eager, i > 0));
   pic.append(...ims);
+  if (e.frames[0].video) pic.append(preview(e.frames[0]), el("span", "play", clock(e.frames[0].video)));
   if (ims.length === 1) return { pic };
   const bar = el("span", "slide"), range = el("input"), n = ims.length;
   range.type = "range"; range.min = 0; range.max = n - 1; range.step = .01; range.value = start || 0;
@@ -76,7 +104,7 @@ function stack(e, eager, start, changed) {
 function piece(e, eager) {
   const box = rock(el("div", "piece")), a = el("a"), w = e.frames[0], cap = el("span", "cap"); sayCaption(cap, w);
   const s = stack(e, eager, 0, f => { a.href = "#p-" + f.id; a.setAttribute("aria-label", "Open " + name(f)); sayCaption(cap, f); });
-  a.href = "#p-" + w.id; a.setAttribute("aria-label", "Open " + name(w));
+  a.href = "#p-" + w.id; a.setAttribute("aria-label", (w.video ? "Play " : "Open ") + name(w));
   a.append(s.pic); box.append(a);
   if (s.bar) { box.append(s.bar); s.blend(); }
   box.append(cap); view.append(box);
@@ -203,7 +231,7 @@ function link(cls, id, small, big) {
   view.append(a); return a;
 }
 function open(at) {
-  view.replaceChildren(); items = [];
+  eye.disconnect(); seen.clear(); view.replaceChildren(); items = [];
   const site = document.title.replace(/^.*(Art by)/, "$1");
   if (!at) {
     here = { at, head: title("Art"), doors: [] };
@@ -231,7 +259,7 @@ function open(at) {
     items = albums(at).map(g => {
       const w = byId[g.cover], box = rock(el("div", "piece genre"));
       const a = el("a"), pic = el("span", "pic"); a.href = "#" + g.id;
-      pic.append(image(w, true)); a.append(pic, el("h2", "", g.label)); box.append(a, el("span", "cap", many(countOf(g), "piece")));
+      pic.append(image(w, true)); a.append(pic, el("h2", "", g.label)); box.append(a, el("span", "cap", many(countOf(g), works.every(w => w.genre !== g.id || w.video) ? "animation" : "piece")));
       if (g.intro) box.append(linked(el("p", "desc"), g.intro));
       if (edit) box.append(genreForm(g));
       view.append(box); return { el: box, ar: w.w / w.h, size: g.size, side: g.side };
@@ -269,12 +297,12 @@ const flowOf = at => at && at.flow || DEFAULT;
 function showPiece(w) {
   if (!viewer.open) { lastFocus = document.activeElement; viewer.showModal(); document.documentElement.classList.add("viewing"); }
   inView = w;
-  const e = entryOf[w.id], s = stack(e, true, e.frames.indexOf(w), f => { inView = f; history.replaceState(null, "", "#p-" + f.id); say(f); });
+  const e = entryOf[w.id], s = w.video ? player(w) : stack(e, true, e.frames.indexOf(w), f => { inView = f; history.replaceState(null, "", "#p-" + f.id); say(f); });
   for (const im of s.pic.children) im.sizes = `min(94vw, ${Math.round(94 * w.w / w.h)}vh)`;
-  if (!src) s.pic.style.background = `#000 url(${img}${w.id}-${w.sizes[0][0]}.webp) center/100% 100%`;   // shows at once, then sharpens
+  if (!src && !w.video) s.pic.style.background = `#000 url(${file(w, w.sizes[0][0])}) center/100% 100%`;   // shows at once, then sharpens
   $("stage").replaceChildren(s.pic, ...(s.bar ? [s.bar] : [])); rock($("stage"));
   if (s.blend) s.blend(); else say(w);
-  River.scope(viewer); River.set({ calm: 1, orbit: .6 });
+  loops(); River.scope(viewer); River.set({ calm: 1, orbit: .6 });
 }
 function say(w) {
   const d = words(w, "description");
@@ -315,11 +343,22 @@ function genreForm(g) {
   return form(g.id, g, "Edit " + g.label, [["label", "Name"], ["intro", "Introduction", "long"],
     ["cover", "Cover picture", works.filter(w => w.genre === g.id).map(w => [w.id, name(w)])], ["size", "Size among the albums", SIZES], ["side", "Side", SIDES], ["order", "Order"]]);
 }
+// Pictures in one album that share a slider name become one slider, as many as you like
+function slider(w, done) {
+  const f = field("Slider name (same name, same slider)", w.series, "", done), list = el("datalist"); list.id = "sliders";
+  for (const s of new Set(works.filter(x => x.genre === w.genre && x.series).map(x => x.series))) { const o = el("option"); o.value = s; list.append(o); }
+  f.querySelector("input").setAttribute("list", "sliders"); f.append(list); return f;
+}
 function editor(w) {
   const cap = viewer.querySelector("figcaption"), note = el("p", "status", w.file); note.setAttribute("role", "status");
-  const lead = entryOf[w.id].frames[0], row = el("div", "row"), set = (t, k) => v => { t[k] = v; changed = true; if (k === "order" || k === "year") moved = true; send("/save", t, note); };
+  const lead = entryOf[w.id].frames[0], row = el("div", "row"), set = (t, k) => v => { t[k] = v; changed = true; if (k === "order" || k === "year" || k === "series") moved = true; send("/save", t, note); };
   row.append(field("Size", lead.size, SIZES, set(lead, "size")), field("Side", lead.side, SIDES, set(lead, "side")), field("Order", lead.order, "", set(lead, "order")));
-  cap.replaceChildren(field("Title", w.title, "", set(w, "title")), field("Year", w.year, "", set(w, "year")), field("Description", w.description, "long", set(w, "description")), row, note);
+  if (w.video) {
+    const b = el("button", "", "Use this moment as the still picture"); b.type = "button"; b.className = "moment";
+    b.onclick = () => { const v = $("stage").querySelector("video"); v.pause(); set(w, "still")(v.currentTime.toFixed(2)); };
+    row.append(b);
+  }
+  cap.replaceChildren(field("Title", w.title, "", set(w, "title")), field("Year", w.year, "", set(w, "year")), field("Description", w.description, "long", set(w, "description")), row, ...(w.video ? [] : [slider(w, set(w, "series"))]), note);
 }
 function hidePiece() {
   if (document.activeElement && viewer.contains(document.activeElement)) document.activeElement.blur();
@@ -327,6 +366,7 @@ function hidePiece() {
   if (changed) { changed = false; const y = scrollY; open(here.at); scrollTo(0, y); }
   inView = null; document.documentElement.classList.remove("viewing");
   if (viewer.open) viewer.close();
+  $("stage").replaceChildren(); loops();
   River.scope(null); River.set({ calm: 0, ...flowOf(here.at) });
   if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true });
 }
@@ -361,11 +401,11 @@ function shut() { location.hash = here.at ? here.at.id : ""; }
 $("close").onclick = shut; $("prev").onclick = () => turn(-1); $("next").onclick = () => turn(1);
 viewer.addEventListener("cancel", e => { e.preventDefault(); shut(); });
 viewer.addEventListener("click", e => { if (e.target === viewer || e.target.tagName === "FIGURE") shut(); });
-addEventListener("keydown", e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (inView && e.key === "ArrowRight") turn(1); if (inView && e.key === "ArrowLeft") turn(-1); });
-document.addEventListener("contextmenu", e => { if (e.target.tagName === "IMG") e.preventDefault(); });
+addEventListener("keydown", e => { if (/INPUT|TEXTAREA|SELECT|VIDEO/.test(e.target.tagName)) return; if (inView && e.key === "ArrowRight") turn(1); if (inView && e.key === "ArrowLeft") turn(-1); });
+document.addEventListener("contextmenu", e => { if (/IMG|VIDEO/.test(e.target.tagName)) e.preventDefault(); });
 
 if (River.still) $("pause").hidden = true;
-$("pause").onclick = () => { River.pause(!River.paused); $("pause").textContent = River.paused ? "Let the river run" : "Pause the river"; };
+$("pause").onclick = () => { River.pause(!River.paused); $("pause").textContent = River.paused ? "Let the river run" : "Pause the river"; loops(); };
 
 let rw = innerWidth, timer;
 addEventListener("resize", () => { if (innerWidth === rw) return; rw = innerWidth; clearTimeout(timer); timer = setTimeout(layout, 80); });
